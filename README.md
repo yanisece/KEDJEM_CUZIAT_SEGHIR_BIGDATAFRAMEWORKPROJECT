@@ -10,6 +10,7 @@ Two-person project for the Big Data Framework course — ECE, Fall 2026.
 | --- | --- |
 | Yanis KEDJEM | [yanisece](https://github.com/yanisece) |
 | Martin CUZIAT | [martin-cuz](https://github.com/martin-cuz) |
+| Illan SEGHIR | [illanSEGHIReduece](https://github.com/illanSEGHIReduece) |
 
 ## Objective and project status
 
