@@ -7,7 +7,7 @@ Projet du cours **Big Data Framework — ECE, automne 2026**.
 | Membre | GitHub |
 | --- | --- |
 | Yanis KEDJEM | [yanisece](https://github.com/yanisece) |
-| Martin CUZIAT | À renseigner |
+| Martin CUZIAT | [martin-cuz](https://github.com/martin-cuz) |
 
 ## État du projet
 
@@ -38,7 +38,7 @@ La sélection des outils reste à confirmer ; cette liste ne décrit pas une imp
 ## Informations à compléter
 
 - [x] Créer le dépôt public et identifier le binôme.
-- [ ] Renseigner le compte GitHub de Martin.
+- [x] Renseigner le compte GitHub de Martin.
 - [ ] Référencer l'énoncé et les critères d'évaluation du projet.
 - [ ] Choisir le sujet, les questions métier et les indicateurs.
 - [ ] Fixer les sources, leur licence, la période et le volume des données.
