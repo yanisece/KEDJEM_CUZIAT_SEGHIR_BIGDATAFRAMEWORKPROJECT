@@ -1,131 +1,131 @@
 # Football Analytics — Big Data Framework
 
-**De la donnée brute à l'analyse de l'efficacité offensive et des styles de jeu.**
+**From raw data to the analysis of attacking efficiency and playing styles.**
 
-Projet en binôme du cours Big Data Framework — ECE, automne 2026.
+Two-person project for the Big Data Framework course — ECE, Fall 2026.
 
-## Équipe
+## Team
 
-| Membre | GitHub |
+| Member | GitHub |
 | --- | --- |
 | Yanis KEDJEM | [yanisece](https://github.com/yanisece) |
 | Martin CUZIAT | [martin-cuz](https://github.com/martin-cuz) |
 
-## Objectif et état du projet
+## Objective and project status
 
-Construire un pipeline de données reproductible permettant de comparer les performances offensives des joueurs et les styles de jeu des équipes à partir d'événements de football.
+Build a reproducible data pipeline to compare players' attacking performance and teams' playing styles using football event data.
 
-**Sujet choisi : football. Phase actuelle : cadrage.** Les traitements, tests et visualisations décrits ci-dessous sont prévus et ne sont pas encore implémentés.
+**Selected topic: football. Current phase: project scoping.** The pipelines, tests and visualizations described below are planned and have not been implemented yet.
 
-Référence : [dépôt du cours](https://github.com/adaltas/ece-bigdata-2026-fall).
-La conformité du périmètre et des livrables reste à vérifier avec l'énoncé du projet final.
+Reference: [course repository](https://github.com/adaltas/ece-bigdata-2026-fall).
+The scope and deliverables still need to be checked against the final project assignment.
 
-## Périmètre initial
+## Initial scope
 
-- Une compétition et une saison ou édition disponibles dans les données ouvertes StatsBomb.
-- Deux axes : **efficacité offensive** et **styles de passes**.
-- Cinq questions métier, trois tables Gold et quatre visualisations.
-- Le choix de la compétition et le volume traité seront documentés après inspection des données.
-- La prédiction des résultats est une extension éventuelle, hors du périmètre initial.
+- One competition and one season or tournament edition available in StatsBomb Open Data.
+- Two areas of analysis: **attacking efficiency** and **passing styles**.
+- Five analytical questions, three Gold tables and four visualizations.
+- The competition and data volume will be documented after inspecting the available data.
+- Match outcome prediction is a possible extension, outside the initial scope.
 
-## Questions métier
+## Analytical questions
 
-1. Quels joueurs et équipes produisent le plus de tirs et de buts ?
-2. Quels joueurs et équipes présentent les meilleurs taux de conversion des tirs ?
-3. Comment les buts marqués se comparent-ils aux expected goals (xG) fournis dans les événements de tirs ?
-4. Quelles équipes privilégient les passes courtes, longues ou progressant vers le but adverse ?
-5. Comment les tirs et les passes se répartissent-ils par zone du terrain et par tranche de match ?
+1. Which players and teams produce the most shots and goals?
+2. Which players and teams have the highest shot conversion rates?
+3. How do goals scored compare with the expected goals (xG) provided in shot events?
+4. Which teams favor short passes, long passes or passes progressing toward the opposition goal?
+5. How are shots and passes distributed across pitch areas and match time intervals?
 
-Les seuils de longueur des passes, la définition d'une passe vers l'avant et les règles de comptage des tirs, penalties et buts contre son camp seront explicités avant les calculs. Les comparaisons préciseront les effectifs et le nombre de matchs pour éviter les classements trompeurs sur de petits échantillons. Les minutes jouées ne seront pas déduites du seul nombre d'événements.
+Pass length thresholds, the definition of a forward pass and counting rules for shots, penalties and own goals will be documented before computing the metrics. Comparisons will report sample sizes and match counts to avoid misleading rankings based on small samples. Playing time will not be inferred solely from the number of events.
 
-## Source des données
+## Data source
 
-[StatsBomb Open Data](https://github.com/hudl/open-data) fournit des fichiers JSON pour certaines compétitions et saisons :
+[StatsBomb Open Data](https://github.com/hudl/open-data) provides JSON files for selected competitions and seasons:
 
-- compétitions et saisons ;
-- matchs ;
-- compositions et joueurs ;
-- événements par match : passes, tirs et autres actions.
+- competitions and seasons;
+- matches;
+- lineups and players;
+- match events, including passes, shots and other actions.
 
-Les xG sont ceux fournis par StatsBomb ; aucun modèle de xG ne sera entraîné dans le périmètre initial. La couverture et les champs réellement disponibles seront vérifiés à l'ingestion.
+The project will use xG values supplied by StatsBomb; training an xG model is outside the initial scope. Data coverage and available fields will be verified during ingestion.
 
-Avant publication des analyses, vérifier les [conditions d'utilisation](https://github.com/hudl/open-data#terms--conditions) et la licence du dépôt. Les résultats publiés citeront StatsBomb et utiliseront son logo conformément aux indications du fournisseur. Les fichiers sources ne seront pas ajoutés au dépôt Git.
+Before publishing any analysis, review the [terms and conditions](https://github.com/hudl/open-data#terms--conditions) and the repository license. Published results will credit StatsBomb and use its logo as required by the provider. Source data files will not be committed to Git.
 
-## Architecture prévue
+## Planned architecture
 
-**JSON StatsBomb → Bronze S3 → Silver Spark / Iceberg → Gold SQL / Trino → visualisations**
+**StatsBomb JSON → S3 Bronze → Spark / Iceberg Silver → SQL / Trino Gold → visualizations**
 
-| Couche | Traitements prévus | Sorties |
+| Layer | Planned processing | Outputs |
 | --- | --- | --- |
-| Bronze | Télécharger les JSON sans les modifier ; tracer la source, le match, la date d'ingestion et la version de la source | Fichiers bruts et manifeste d'ingestion |
-| Silver | Déplier les JSON, typer les colonnes, normaliser les références et contrôler la qualité | Tables matchs, équipes, joueurs, participations et événements |
-| Gold | Agréger les métriques métier et vérifier leur cohérence avec Silver | Indicateurs par joueur/match, équipe/match et équipe/compétition |
+| Bronze | Download unchanged JSON files; record the source, match, ingestion date and source version | Raw files and ingestion manifest |
+| Silver | Flatten JSON, assign column types, normalize references and check data quality | Match, team, player, player participation and event tables |
+| Gold | Aggregate analytical metrics and check consistency with Silver | Metrics by player/match, team/match and team/competition |
 
-### Outils envisagés
+### Proposed tools
 
-- **Python et uv** : ingestion, configuration et gestion des dépendances.
-- **S3** : stockage des fichiers et des tables.
-- **PySpark** : transformations et normalisation des événements.
-- **Apache Iceberg et Polaris** : tables analytiques et catalogue.
-- **Trino / SQL** : calcul et interrogation des indicateurs Gold.
-- **Git / GitHub** : versionnement, revue et collaboration.
+- **Python and uv**: ingestion, configuration and dependency management.
+- **S3**: file and table storage.
+- **PySpark**: transformations and event normalization.
+- **Apache Iceberg and Polaris**: analytical tables and catalog.
+- **Trino / SQL**: Gold metric computation and querying.
+- **Git / GitHub**: version control, reviews and collaboration.
 
-Les versions, prérequis et outils de visualisation seront fixés pendant l'implémentation selon l'environnement disponible. dbt ou Apache Hop ne seront ajoutés que si les consignes ou le besoin le justifient.
+Versions, prerequisites and visualization tools will be selected during implementation based on the available environment. dbt or Apache Hop will only be added if justified by the assignment or project requirements.
 
-## Tables Gold prévues
+## Planned Gold tables
 
-| Table | Granularité | Exemples d'indicateurs |
+| Table | Grain | Example metrics |
 | --- | --- | --- |
-| `gold_player_match` | Un joueur dans un match | Tirs, buts, xG, passes tentées et réussies |
-| `gold_team_match` | Une équipe dans un match | Tirs, buts, xG, conversion, réussite et longueur des passes |
-| `gold_team_competition` | Une équipe dans une compétition et une saison | Matchs joués, cumuls et moyennes par match |
+| `gold_player_match` | One player in one match | Shots, goals, xG, attempted and completed passes |
+| `gold_team_match` | One team in one match | Shots, goals, xG, shot conversion, pass completion and pass length |
+| `gold_team_competition` | One team in one competition and season | Matches played, totals and per-match averages |
 
-Les classements de joueurs sur la compétition seront obtenus par agrégation de `gold_player_match`. Les taux seront calculés à partir des numérateurs et dénominateurs agrégés, avec gestion des divisions par zéro.
+Competition-wide player rankings will be computed by aggregating `gold_player_match`. Rates will be calculated from aggregated numerators and denominators, with division-by-zero handling.
 
-## Contrôles de qualité prévus
+## Planned data quality checks
 
-- Unicité des identifiants de match et d'événement ; ingestion répétable sans doublons.
-- Présence des clés et intégrité des relations match / équipe / joueur lorsque ces références sont applicables.
-- Distinction entre champ absent, valeur inconnue et champ non applicable au type d'événement.
-- Validation des coordonnées et des valeurs numériques selon la documentation de la source.
-- Rapprochement des buts calculés et des scores des matchs en explicitant les cas particuliers.
-- Cohérence des totaux entre Silver et Gold.
-- Journalisation des rejets et des volumes entrants / sortants.
+- Unique match and event identifiers; repeatable ingestion without duplicates.
+- Required keys and valid match / team / player relationships wherever those references apply.
+- Distinguish missing fields, unknown values and fields that do not apply to a given event type.
+- Validate coordinates and numeric values against the source documentation.
+- Reconcile computed goals with match scores, documenting special cases.
+- Consistent totals between Silver and Gold.
+- Log rejected records and input / output record counts.
 
-## Visualisations prévues
+## Planned visualizations
 
-1. Classement des buteurs avec leur nombre de matchs.
-2. Comparaison des buts et xG par joueur ou équipe.
-3. Carte des positions de tirs.
-4. Comparaison des styles de passes des équipes.
+1. Goalscorer rankings with match counts.
+2. Goals versus xG by player or team.
+3. Shot location map.
+4. Comparison of team passing styles.
 
-## Organisation du binôme — proposition
+## Proposed division of work
 
-| Membre | Responsabilités proposées |
+| Member | Proposed responsibilities |
 | --- | --- |
-| Yanis | Ingestion, stockage Bronze et transformations Spark Silver |
-| Martin | Tables Gold, requêtes SQL et visualisations |
-| Ensemble | Architecture, contrôles de qualité, revues, documentation et présentation |
+| Yanis | Ingestion, Bronze storage and Spark Silver transformations |
+| Martin | Gold tables, SQL queries and visualizations |
+| Both | Architecture, data quality checks, reviews, documentation and presentation |
 
-La répartition sera ajustée entre les deux membres. Le travail se fera sur des branches dédiées avec revue avant intégration dans `main`.
+The division of work will be adjusted jointly. Development will use dedicated branches, with review before merging into `main`.
 
-## Étapes et livrables prévus
+## Planned milestones and deliverables
 
-- [x] Créer le dépôt public et renseigner les deux membres.
-- [x] Choisir le thème football et documenter le périmètre proposé.
-- [ ] Référencer l'énoncé et confirmer les critères d'évaluation.
-- [ ] Choisir la compétition, vérifier les droits d'utilisation et inventorier les données.
-- [ ] Implémenter et vérifier Bronze.
-- [ ] Construire Silver et les contrôles de qualité.
-- [ ] Construire les trois tables Gold et les requêtes d'analyse.
-- [ ] Produire les quatre visualisations et interpréter les résultats.
-- [ ] Documenter les commandes, versions, limites et contributions.
-- [ ] Vérifier la reproductibilité et préparer la présentation.
+- [x] Create the public repository and identify both team members.
+- [x] Select football as the topic and document the proposed scope.
+- [ ] Reference the assignment and confirm the assessment criteria.
+- [ ] Select the competition, check usage rights and inventory the data.
+- [ ] Implement and validate Bronze.
+- [ ] Build Silver and its data quality checks.
+- [ ] Build the three Gold tables and analytical queries.
+- [ ] Produce the four visualizations and interpret the results.
+- [ ] Document commands, versions, limitations and contributions.
+- [ ] Verify reproducibility and prepare the presentation.
 
-Le rendu visé comprend le code, la configuration sans secrets, les instructions d'exécution, les contrôles de qualité et un compte rendu des résultats. Les modalités définitives dépendront de l'énoncé.
+The intended submission includes code, configuration without secrets, execution instructions, data quality checks and a report of the results. Final submission requirements will depend on the assignment.
 
-## Exécution
+## Running the project
 
-Aucun pipeline n'est encore disponible. Les commandes d'installation et d'exécution seront ajoutées avec la première implémentation et vérifiées avant d'être présentées comme fonctionnelles.
+No pipeline is available yet. Installation and execution commands will be added with the first implementation and verified before being presented as functional.
 
-Les mots de passe, clés S3/AWS et jetons restent hors du dépôt. Les données volumineuses et sorties générées sont exclues de Git par le fichier `.gitignore`.
+Passwords, S3/AWS keys and tokens must remain outside the repository. Large datasets and generated outputs are excluded from Git through `.gitignore`.
