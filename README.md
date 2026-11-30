@@ -2,7 +2,7 @@
 
 **From raw data to the analysis of attacking efficiency and playing styles.**
 
-Two-person project for the Big Data Framework course — ECE, Fall 2026.
+Three-person project for the Big Data Framework course — ECE, Fall 2026.
 
 ## Team
 
@@ -105,14 +105,15 @@ Competition-wide player rankings will be computed by aggregating `gold_player_ma
 | Member | Proposed responsibilities |
 | --- | --- |
 | Yanis | Ingestion, Bronze storage and Spark Silver transformations |
-| Martin | Gold tables, SQL queries and visualizations |
-| Both | Architecture, data quality checks, reviews, documentation and presentation |
+| Martin | Gold tables, SQL queries and metric validation |
+| Illan | Visualizations, analytical reporting and end-to-end reproducibility checks |
+| All three members | Architecture, data quality checks, reviews, documentation and presentation |
 
 The division of work will be adjusted jointly. Development will use dedicated branches, with review before merging into `main`.
 
 ## Planned milestones and deliverables
 
-- [x] Create the public repository and identify both team members.
+- [x] Create the public repository and identify all three team members.
 - [x] Select football as the topic and document the proposed scope.
 - [ ] Reference the assignment and confirm the assessment criteria.
 - [ ] Select the competition, check usage rights and inventory the data.
