@@ -1,133 +1,60 @@
-# Football Analytics — Big Data Framework
+# Home advantage in international football (Big Data Framework, ECE Fall 2026)
 
-**From raw data to the analysis of attacking efficiency and playing styles.**
+## Authors
 
-Three-person project for the Big Data Framework course — ECE, Fall 2026.
+KEDJEM Yanis · CUZIAT Martin · SEGHIR Illan
 
-## Team
+## Prerequisites
 
-| Member | GitHub |
-| --- | --- |
-| Yanis KEDJEM | [yanisece](https://github.com/yanisece) |
-| Martin CUZIAT | [martin-cuz](https://github.com/martin-cuz) |
-| Illan SEGHIR | [illanSEGHIReduece](https://github.com/illanSEGHIReduece) |
+- Onyxia VS Code PySpark service (Spark 4.1.1, Python 3.13), Kubernetes role `admin` (for `helm`), memory limit
+  2000Mi: Polaris, PostgreSQL and Trino use the rest of the 4 GiB quota.
+- `aws`, `kubectl`, `helm`, `jq`, `spark-submit` (in the image) and `pip install -r src/requirements.txt`.
 
-## Objective and project status
+## Dataset
 
-Build a reproducible data pipeline to compare players' attacking performance and teams' playing styles using football event data.
+| | |
+|---|---|
+| Name | International football results from 1872 (Mart Jürisoo) |
+| URL | <https://github.com/martj42/international_results>, pinned commit `ca84241bb3eed854a1956a2fab442fe4daad40dd` |
+| License | CC0-1.0 (public domain) |
+| Download date | 2026-12-16 |
+| Size | 3.8 MB: `results.csv` 3,776,581 B (50,093 matches), `shootouts.csv` 30,989 B, `former_names.csv` 1,691 B |
 
-**Selected topic: football. Current phase: project scoping.** The pipelines, tests and visualizations described below are planned and have not been implemented yet.
+## Problem statement
 
-Reference: [course repository](https://github.com/adaltas/ece-bigdata-2026-fall).
-The scope and deliverables still need to be checked against the final project assignment.
+Does playing at home still give an advantage in men's international football? For each decade since 1950, we compare
+the net result (win % − loss %) of the home team with that of the first-listed team on neutral ground, the control
+group. Secondary question: does the team that shoots first win penalty shootouts more often?
 
-## Initial scope
+## S3 paths
 
-- One competition and one season or tournament edition available in StatsBomb Open Data.
-- Two areas of analysis: **attacking efficiency** and **passing styles**.
-- Five analytical questions, three Gold tables and four visualizations.
-- The competition and data volume will be documented after inspecting the available data.
-- Match outcome prediction is a possible extension, outside the initial scope.
+Bucket = the Onyxia namespace of whoever runs the pipeline (ours: `user-i-seghir-ece`).
 
-## Analytical questions
+| Layer | Path | Content |
+|---|---|---|
+| Raw (bronze) | `s3://<bucket>/project/bronze/international_results/<commit>/` | the 3 CSV unchanged, `manifest.json`, `SHA256SUMS` |
+| Silver | `s3://<bucket>/warehouse/football_silver/{matches,shootouts,rejected}/` | Iceberg tables, Polaris catalog `<bucket>` |
+| Gold | `s3://<bucket>/warehouse/football_gold/<table>-<uuid>/` | Iceberg tables written by Trino |
 
-1. Which players and teams produce the most shots and goals?
-2. Which players and teams have the highest shot conversion rates?
-3. How do goals scored compare with the expected goals (xG) provided in shot events?
-4. Which teams favor short passes, long passes or passes progressing toward the opposition goal?
-5. How are shots and passes distributed across pitch areas and match time intervals?
+## Reproduction
 
-Pass length thresholds, the definition of a forward pass and counting rules for shots, penalties and own goals will be documented before computing the metrics. Comparisons will report sample sizes and match counts to avoid misleading rankings based on small samples. Playing time will not be inferred solely from the number of events.
+In the VS Code terminal:
 
-## Data source
+```bash
+git clone https://github.com/yanisece/KEDJEM_CUZIAT_SEGHIR_BIGDATAFRAMEWORKPROJECT.git && cd KEDJEM_CUZIAT_SEGHIR_BIGDATAFRAMEWORKPROJECT
+pip install -r src/requirements.txt
+bash k8s/setup.sh                                  # 1. deploy or refresh Polaris and Trino (~5 min)
+source src/env.sh                                  # 2. variables of every step
+bash src/ingest.sh                                 # 3. raw data -> S3 bronze
+spark-submit --packages $ICEBERG_PACKAGE src/silver.py   # 4. bronze -> silver Iceberg tables + quality report
+python src/gold.py                                 # 5. silver -> gold tables with Trino
+python src/verify.py                               # 6. independent check with DuckDB on the raw CSV
+python src/benchmark.py                            # 7. CSV vs Parquet measurements
+```
 
-[StatsBomb Open Data](https://github.com/hudl/open-data) provides JSON files for selected competitions and seasons:
+Restart: rerun the failed step, then the next ones. Every step is idempotent (fixed S3 keys, `createOrReplace`,
+`DROP` + `CREATE` in gold). In a new VS Code service (S3 credentials expire after 12 h), run `bash k8s/setup.sh` and
+`source src/env.sh` first. Cleanup: `helm uninstall trino polaris` and
+`aws --endpoint-url $S3_ENDPOINT_URL s3 rm --recursive s3://$LAB_BUCKET_NAME/project/`.
 
-- competitions and seasons;
-- matches;
-- lineups and players;
-- match events, including passes, shots and other actions.
-
-The project will use xG values supplied by StatsBomb; training an xG model is outside the initial scope. Data coverage and available fields will be verified during ingestion.
-
-Before publishing any analysis, review the [terms and conditions](https://github.com/hudl/open-data#terms--conditions) and the repository license. Published results will credit StatsBomb and use its logo as required by the provider. Source data files will not be committed to Git.
-
-## Planned architecture
-
-**StatsBomb JSON → S3 Bronze → Spark / Iceberg Silver → SQL / Trino Gold → visualizations**
-
-| Layer | Planned processing | Outputs |
-| --- | --- | --- |
-| Bronze | Download unchanged JSON files; record the source, match, ingestion date and source version | Raw files and ingestion manifest |
-| Silver | Flatten JSON, assign column types, normalize references and check data quality | Match, team, player, player participation and event tables |
-| Gold | Aggregate analytical metrics and check consistency with Silver | Metrics by player/match, team/match and team/competition |
-
-### Proposed tools
-
-- **Python and uv**: ingestion, configuration and dependency management.
-- **S3**: file and table storage.
-- **PySpark**: transformations and event normalization.
-- **Apache Iceberg and Polaris**: analytical tables and catalog.
-- **Trino / SQL**: Gold metric computation and querying.
-- **Git / GitHub**: version control, reviews and collaboration.
-
-Versions, prerequisites and visualization tools will be selected during implementation based on the available environment. dbt or Apache Hop will only be added if justified by the assignment or project requirements.
-
-## Planned Gold tables
-
-| Table | Grain | Example metrics |
-| --- | --- | --- |
-| `gold_player_match` | One player in one match | Shots, goals, xG, attempted and completed passes |
-| `gold_team_match` | One team in one match | Shots, goals, xG, shot conversion, pass completion and pass length |
-| `gold_team_competition` | One team in one competition and season | Matches played, totals and per-match averages |
-
-Competition-wide player rankings will be computed by aggregating `gold_player_match`. Rates will be calculated from aggregated numerators and denominators, with division-by-zero handling.
-
-## Planned data quality checks
-
-- Unique match and event identifiers; repeatable ingestion without duplicates.
-- Required keys and valid match / team / player relationships wherever those references apply.
-- Distinguish missing fields, unknown values and fields that do not apply to a given event type.
-- Validate coordinates and numeric values against the source documentation.
-- Reconcile computed goals with match scores, documenting special cases.
-- Consistent totals between Silver and Gold.
-- Log rejected records and input / output record counts.
-
-## Planned visualizations
-
-1. Goalscorer rankings with match counts.
-2. Goals versus xG by player or team.
-3. Shot location map.
-4. Comparison of team passing styles.
-
-## Proposed division of work
-
-| Member | Proposed responsibilities |
-| --- | --- |
-| Yanis | Ingestion, Bronze storage and Spark Silver transformations |
-| Martin | Gold tables, SQL queries and metric validation |
-| Illan | Visualizations, analytical reporting and end-to-end reproducibility checks |
-| All three members | Architecture, data quality checks, reviews, documentation and presentation |
-
-The division of work will be adjusted jointly. Development will use dedicated branches, with review before merging into `main`.
-
-## Planned milestones and deliverables
-
-- [x] Create the public repository and identify all three team members.
-- [x] Select football as the topic and document the proposed scope.
-- [ ] Reference the assignment and confirm the assessment criteria.
-- [ ] Select the competition, check usage rights and inventory the data.
-- [ ] Implement and validate Bronze.
-- [ ] Build Silver and its data quality checks.
-- [ ] Build the three Gold tables and analytical queries.
-- [ ] Produce the four visualizations and interpret the results.
-- [ ] Document commands, versions, limitations and contributions.
-- [ ] Verify reproducibility and prepare the presentation.
-
-The intended submission includes code, configuration without secrets, execution instructions, data quality checks and a report of the results. Final submission requirements will depend on the assignment.
-
-## Running the project
-
-No pipeline is available yet. Installation and execution commands will be added with the first implementation and verified before being presented as functional.
-
-Passwords, S3/AWS keys and tokens must remain outside the repository. Large datasets and generated outputs are excluded from Git through `.gitignore`.
+Evidence (S3 contents, one trace per component, namespace, date and time): [`evidence/`](evidence/).

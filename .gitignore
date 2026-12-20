@@ -21,3 +21,7 @@ warehouse/
 
 # Local OS files
 .DS_Store
+
+# Helm dependencies (helm dependency update)
+charts/
+*.tgz
