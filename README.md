@@ -1,4 +1,4 @@
-# Home advantage in international football — Big Data Framework project (ECE, Fall 2026)
+# Home advantage in international football (Big Data Framework, ECE Fall 2026)
 
 ## Authors
 
@@ -6,11 +6,9 @@ KEDJEM Yanis · CUZIAT Martin · SEGHIR Illan
 
 ## Prerequisites
 
-- An Onyxia account with a **VS Code PySpark** service (Spark 4.1.1, Python 3.13) and Kubernetes role `admin`
-  (needed by `helm`). Quota: 4 GiB of memory limits, so set the service memory limit to 2000Mi (Polaris + PostgreSQL +
-  Trino take the rest).
-- In the service: `aws`, `kubectl`, `helm`, `jq`, `spark-submit` (all provided by the image), and
-  `pip install -r src/requirements.txt` (DuckDB, Trino client, pandas).
+- Onyxia VS Code PySpark service (Spark 4.1.1, Python 3.13), Kubernetes role `admin` (for `helm`), memory limit
+  2000Mi: Polaris, PostgreSQL and Trino use the rest of the 4 GiB quota.
+- `aws`, `kubectl`, `helm`, `jq`, `spark-submit` (in the image) and `pip install -r src/requirements.txt`.
 
 ## Dataset
 
@@ -54,9 +52,9 @@ python src/verify.py                               # 6. independent check with D
 python src/benchmark.py                            # 7. CSV vs Parquet measurements
 ```
 
-Restart: every step is idempotent (fixed S3 keys, `createOrReplace`, `DROP` + `CREATE` of the gold tables): rerun
-the step that failed, then the next ones. In a new VS Code service (the Onyxia S3 credentials expire after 12 h),
-rerun `bash k8s/setup.sh` and `source src/env.sh` first. Cleanup: `helm uninstall trino polaris` and
+Restart: rerun the failed step, then the next ones. Every step is idempotent (fixed S3 keys, `createOrReplace`,
+`DROP` + `CREATE` in gold). In a new VS Code service (S3 credentials expire after 12 h), run `bash k8s/setup.sh` and
+`source src/env.sh` first. Cleanup: `helm uninstall trino polaris` and
 `aws --endpoint-url $S3_ENDPOINT_URL s3 rm --recursive s3://$LAB_BUCKET_NAME/project/`.
 
-Execution evidence (S3 contents, one trace per component, with namespace, date and time): [`evidence/`](evidence/).
+Evidence (S3 contents, one trace per component, namespace, date and time): [`evidence/`](evidence/).
